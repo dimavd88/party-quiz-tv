@@ -51,6 +51,19 @@ jobs:
         run: |
           if [ -f parea-tv.zip ]; then unzip -q -o parea-tv.zip; echo "ROOT=party-quiz-tv" >> $GITHUB_ENV
           else echo "ROOT=." >> $GITHUB_ENV; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/cache@v4
+        with:
+          path: voice-cache
+          key: voice-${{ github.run_id }}
+          restore-keys: voice-
+      - name: Prepare site
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+        run: bash "$ROOT/tools/ci-pages.sh"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ env.ROOT }}/web
