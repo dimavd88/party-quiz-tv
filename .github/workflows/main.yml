@@ -1,0 +1,39 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          if [ -f parea-tv.zip ]; then unzip -q -o parea-tv.zip; echo "ROOT=party-quiz-tv" >> $GITHUB_ENV
+          else echo "ROOT=." >> $GITHUB_ENV; fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build
+        run: gradle -p "$ROOT/android" assembleRelease --no-daemon --stacktrace
+
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$ROOT/android/app/build/outputs/apk/release/app-release.apk" parea.apk
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk parea.apk --title "Παρεάκι APK" --notes "Build ${GITHUB_SHA::7}" --target "$GITHUB_SHA"
